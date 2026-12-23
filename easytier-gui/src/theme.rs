@@ -28,21 +28,21 @@ impl ThemeMode {
     }
 }
 
-/// Brand-harmonized Light theme inspired by the deep navy (#0f2d59) logo.
+/// Brand-harmonized Light theme: soft cool-gray canvas with clean bright cards (no heavy borders).
 pub fn light_theme() -> Theme {
     Theme {
-        background: Color::hex(0xf4f6fa),
+        background: Color::hex(0xedf0f5),
         foreground: Color::hex(0x0f172a),
         surface: Color::hex(0xffffff),
-        muted: Color::hex(0xeef2f7),
+        muted: Color::hex(0xf2f4f8),
         muted_foreground: Color::hex(0x64748b),
-        border: Color::hex(0xe2e8f0),
+        border: Color::hex(0xe2e7f0),
         border_strong: Color::hex(0xcbd5e1),
         accent: Color::hex(0x164486),
         accent_hover: Color::hex(0x0f2d59),
         accent_active: Color::hex(0x0a1f3d),
         accent_foreground: Color::hex(0xffffff),
-        secondary: Color::hex(0xe6ecf4),
+        secondary: Color::hex(0xe6ebf3),
         secondary_foreground: Color::hex(0x0f172a),
         danger: Color::hex(0xdc2626),
         danger_hover: Color::hex(0xb91c1c),
@@ -53,7 +53,7 @@ pub fn light_theme() -> Theme {
         warning: Color::hex(0xd97706),
         warning_foreground: Color::hex(0x78350f),
         ring: Color::hex(0x164486).alpha(0.28),
-        shadow: Color::hex(0x0f172a).alpha(0.08),
+        shadow: Color::hex(0x0f172a).alpha(0.06),
         scrim: Color::hex(0x0f172a).alpha(0.36),
         tooltip: Color::hex(0x0f172a),
         tooltip_foreground: Color::hex(0xf8fafc),
@@ -65,21 +65,21 @@ pub fn light_theme() -> Theme {
     }
 }
 
-/// Brand-harmonized Dark theme with rich slate depth and crisp cobalt accent.
+/// Brand-harmonized Dark theme: mid-dark charcoal-gray canvas with deeper obsidian cards (no heavy borders).
 pub fn dark_theme() -> Theme {
     Theme {
-        background: Color::hex(0x0e131b),
+        background: Color::hex(0x1e232c),
         foreground: Color::hex(0xf1f5f9),
-        surface: Color::hex(0x151c27),
-        muted: Color::hex(0x1d2635),
+        surface: Color::hex(0x12161d),
+        muted: Color::hex(0x1b212b),
         muted_foreground: Color::hex(0x94a3b8),
-        border: Color::hex(0x273245),
-        border_strong: Color::hex(0x3b4b66),
+        border: Color::hex(0x283040),
+        border_strong: Color::hex(0x3a465c),
         accent: Color::hex(0x4c8bf5),
         accent_hover: Color::hex(0x69a0ff),
         accent_active: Color::hex(0x3b76db),
         accent_foreground: Color::hex(0x08101c),
-        secondary: Color::hex(0x222d3e),
+        secondary: Color::hex(0x252c38),
         secondary_foreground: Color::hex(0xf1f5f9),
         danger: Color::hex(0xf87171),
         danger_hover: Color::hex(0xfca5a5),
@@ -90,7 +90,7 @@ pub fn dark_theme() -> Theme {
         warning: Color::hex(0xfbbf24),
         warning_foreground: Color::hex(0x451a03),
         ring: Color::hex(0x4c8bf5).alpha(0.42),
-        shadow: Color::hex(0x000000).alpha(0.45),
+        shadow: Color::hex(0x000000).alpha(0.42),
         scrim: Color::hex(0x000000).alpha(0.65),
         tooltip: Color::hex(0xf1f5f9),
         tooltip_foreground: Color::hex(0x0f172a),

@@ -124,7 +124,6 @@ pub fn metric_card(
         .p(14)
         .gap(8)
         .bg(t.surface)
-        .border(1, t.border)
         .rounded(t.radius_lg);
     ui.container(card_style).children(|ui| {
         ui.row()
@@ -173,7 +172,7 @@ pub fn state_badge_info(lang: Language, state: &InstanceRunState) -> (&'static s
     }
 }
 
-/// Card container helper with consistent surface elevation.
+/// Card container helper with clean borderless tonal contrast against the canvas background.
 pub fn surface_card(ui: &mut Ui<'_>, body: impl FnOnce(&mut Ui<'_>)) {
     let t = ui.theme();
     let style = Style::column()
@@ -181,7 +180,6 @@ pub fn surface_card(ui: &mut Ui<'_>, body: impl FnOnce(&mut Ui<'_>)) {
         .p(16)
         .gap(12)
         .bg(t.surface)
-        .border(1, t.border)
         .rounded(t.radius_lg);
     ui.container(style).children(body);
 }

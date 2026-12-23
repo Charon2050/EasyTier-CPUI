@@ -182,11 +182,6 @@ pub fn render_sidebar(
                         } else {
                             t.surface
                         };
-                        let border = if is_selected {
-                            t.accent.alpha(0.45)
-                        } else {
-                            t.border.alpha(0.0)
-                        };
                         let card_style = Style::row()
                             .w_fill()
                             .px(10)
@@ -194,7 +189,6 @@ pub fn render_sidebar(
                             .gap(10)
                             .items_center()
                             .bg(bg)
-                            .border(1, border)
                             .rounded(t.radius);
 
                         let mut row_clicked = false;

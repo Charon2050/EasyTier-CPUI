@@ -694,7 +694,7 @@ impl EasyTierApp {
             .gap(10)
             .items_center()
             .justify_between()
-            .bg(t.surface);
+            .bg(t.background);
 
         let mut want_toggle = false;
         let mut want_sync = false;
@@ -818,7 +818,6 @@ impl EasyTierApp {
                 });
             });
         });
-        ui.separator();
 
         // Main scrollable content: Connection Info (if enabled/error) + Configuration Parameters
         let pad = if narrow { 12 } else { 20 };
@@ -931,7 +930,7 @@ impl EasyTierApp {
             .gap(10)
             .items_center()
             .justify_between()
-            .bg(t.surface);
+            .bg(t.background);
         ui.container(bar_style).children(|ui| {
             ui.row().gap(10).items_center().children(|ui| {
                 if ui

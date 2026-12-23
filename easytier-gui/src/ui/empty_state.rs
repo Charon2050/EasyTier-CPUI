@@ -122,14 +122,6 @@ fn action_card(
         .p(18)
         .gap(14)
         .bg(t.surface)
-        .border(
-            1,
-            if primary {
-                t.accent.alpha(0.55)
-            } else {
-                t.border
-            },
-        )
         .rounded(t.radius_lg);
 
     let mut clicked = false;
