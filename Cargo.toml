@@ -5,7 +5,7 @@ members = [
     "easytier-proto",
     "easytier",
     "easytier-web",
-    "easytier-gui/src-tauri",
+    "easytier-gui",
     "easytier-contrib/easytier-mini",
     "easytier-contrib/easytier-ffi",
     "easytier-contrib/easytier-uptime",

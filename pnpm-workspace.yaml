@@ -5,8 +5,6 @@ packages:
   - 'easytier-web/config-generator'
   - 'easytier-web/frontend'
   - 'easytier-web/frontend-lib'
-  - 'easytier-gui'
-  - 'tauri-plugin-vpnservice'
 
 overrides:
   happy-dom: 16.8.1

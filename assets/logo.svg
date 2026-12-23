@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 7 180 180" width="100%" height="100%">
+  <defs>
+    
+    
+    
+    <mask id="cut-A-by-C">
+      <rect width="200" height="200" fill="white" />
+      <path d="M 52.83 90.26 A 36 36 0 0 1 77.78 80.00" fill="none" stroke="black" stroke-width="18" />
+    </mask>
+
+    
+    <mask id="cut-B-by-A">
+      <rect width="200" height="200" fill="white" />
+      <path d="M 134.85 68.99 A 36 36 0 0 1 131.33 95.73" fill="none" stroke="black" stroke-width="18" />
+    </mask>
+
+    
+    <mask id="cut-C-by-B">
+      <rect width="200" height="200" fill="white" />
+      <path d="M 112.28 150.66 A 36 36 0 0 1 90.93 134.18" fill="none" stroke="black" stroke-width="18" />
+    </mask>
+
+    
+    <mask id="node-gaps">
+      <rect width="200" height="200" fill="white" />
+      
+      <circle cx="100" cy="42" r="14" fill="black" />
+      
+      <circle cx="153" cy="134" r="14" fill="black" />
+      
+      <circle cx="47" cy="134" r="14" fill="black" />
+    </mask>
+
+    
+    <clipPath id="clip-A">
+      <circle cx="100" cy="78" r="36" />
+    </clipPath>
+    <clipPath id="clip-B">
+      <circle cx="122" cy="116" r="36" />
+    </clipPath>
+  </defs>
+
+  
+  <rect x="10" y="7" width="180" height="180" fill="#ffffff" rx="29" />
+
+  
+  <g mask="url(#node-gaps)" fill="none" stroke="#0f2d59" stroke-width="9" stroke-linecap="round">
+    
+    <circle cx="100" cy="78" r="36" mask="url(#cut-A-by-C)" />
+    
+    <circle cx="122" cy="116" r="36" mask="url(#cut-B-by-A)" />
+    
+    <circle cx="78" cy="116" r="36" mask="url(#cut-C-by-B)" />
+  </g>
+
+  
+  <g clip-path="url(#clip-A)">
+    <g clip-path="url(#clip-B)">
+      
+      <circle cx="78" cy="116" r="36" fill="#0f2d59" />
+    </g>
+  </g>
+
+  
+  <circle cx="100" cy="103.5" r="8.5" fill="#ffffff" />
+
+  
+  <g fill="#0f2d59">
+    
+    <circle cx="100" cy="42" r="9.5" />
+    
+    <circle cx="153" cy="134" r="9.5" />
+    
+    <circle cx="47" cy="134" r="9.5" />
+  </g>
+</svg>

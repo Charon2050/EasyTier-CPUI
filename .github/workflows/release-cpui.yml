@@ -1,0 +1,189 @@
+name: Release EasyTier CPUI (Win / macOS / Linux / Android)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v2.7.2-cpui.1)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  desktop:
+    name: Build ${{ matrix.ARTIFACT_NAME }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - TARGET: x86_64-pc-windows-msvc
+            OS: windows-latest
+            ARTIFACT_NAME: windows-x86_64
+          - TARGET: aarch64-pc-windows-msvc
+            OS: windows-11-arm
+            ARTIFACT_NAME: windows-arm64
+          - TARGET: x86_64-unknown-linux-gnu
+            OS: ubuntu-24.04
+            ARTIFACT_NAME: linux-x86_64
+          - TARGET: aarch64-unknown-linux-gnu
+            OS: ubuntu-24.04-arm
+            ARTIFACT_NAME: linux-aarch64
+          - TARGET: x86_64-apple-darwin
+            OS: macos-latest
+            ARTIFACT_NAME: macos-x86_64
+          - TARGET: aarch64-apple-darwin
+            OS: macos-latest
+            ARTIFACT_NAME: macos-aarch64
+    runs-on: ${{ matrix.OS }}
+    env:
+      TARGET: ${{ matrix.TARGET }}
+      ARTIFACT_NAME: ${{ matrix.ARTIFACT_NAME }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/prepare-build
+        with:
+          target: ${{ matrix.TARGET }}
+          gui: true
+          pnpm: false
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-cpui-${{ matrix.TARGET }}
+
+      - uses: taiki-e/install-action@cargo-packager
+
+      - name: Build easytier-gui
+        run: cargo build --release --locked --package easytier-gui --target "${TARGET}"
+
+      - name: Package Windows
+        if: contains(matrix.TARGET, 'windows')
+        run: |
+          mkdir -p ./dist ./staging/easytier-cpui-${ARTIFACT_NAME}
+          cp "./target/${TARGET}/release/easytier-gui.exe" "./staging/easytier-cpui-${ARTIFACT_NAME}/"
+          case "$TARGET" in
+            x86_64*)  ARCH_DIR=x86_64 ;;
+            aarch64*) ARCH_DIR=arm64 ;;
+          esac
+          if [[ -n "${ARCH_DIR:-}" && -d "./easytier/third_party/${ARCH_DIR}" ]]; then
+            find "./easytier/third_party/${ARCH_DIR}" -maxdepth 1 -type f \( -name "*.dll" -o -name "*.sys" \) \
+              -exec cp {} "./staging/easytier-cpui-${ARTIFACT_NAME}/" \;
+          fi
+          (cd staging && 7z a -tzip "../dist/easytier-cpui-${ARTIFACT_NAME}.zip" "easytier-cpui-${ARTIFACT_NAME}")
+          cargo packager --release -p easytier-gui --target "${TARGET}" --formats nsis --out-dir ./dist || true
+
+      - name: Package macOS
+        if: contains(matrix.TARGET, 'darwin')
+        run: |
+          mkdir -p ./dist
+          cargo packager --release -p easytier-gui --target "${TARGET}" --formats app,dmg --out-dir ./dist
+          if ! ls ./dist/*.dmg >/dev/null 2>&1; then
+            (cd "./target/${TARGET}/release" && zip -r "../../../dist/easytier-cpui-${ARTIFACT_NAME}.zip" easytier-gui)
+          fi
+
+      - name: Package Linux
+        if: contains(matrix.TARGET, 'linux')
+        run: |
+          mkdir -p ./dist
+          cargo packager --release -p easytier-gui --target "${TARGET}" --formats deb --out-dir ./dist || true
+          tar -czf "./dist/easytier-cpui-${ARTIFACT_NAME}.tar.gz" -C "./target/${TARGET}/release" easytier-gui
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-${{ matrix.ARTIFACT_NAME }}
+          path: ./dist/*
+
+  android:
+    name: Build Android (${{ matrix.ABI }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ARCH: aarch64
+            ABI: arm64-v8a
+            TARGET: aarch64-linux-android
+          - ARCH: x86_64
+            ABI: x86_64
+            TARGET: x86_64-linux-android
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ matrix.TARGET }}
+      ABI: ${{ matrix.ABI }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11076708'
+          packages: 'build-tools;35.0.0 ndk;27.2.12479018 platform-tools platforms;android-35'
+
+      - name: Setup Android NDK
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+
+      - uses: ./.github/actions/prepare-build
+        with:
+          target: ${{ env.TARGET }}
+          gui: false
+          pnpm: false
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: taiki-e/install-action@cargo-ndk
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-cpui-android-${{ env.TARGET }}
+
+      - name: Build Android APK
+        run: |
+          cd easytier-gui/android
+          chmod +x gradlew
+          ./gradlew assembleRelease -Pcpui.abis="$ABI" -Pcpui.ndkVersion="27.2.12479018"
+          mkdir -p ../../dist
+          cp app/build/outputs/apk/release/*.apk "../../dist/easytier-cpui-android-${ABI}.apk"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-android-${{ matrix.ABI }}
+          path: ./dist/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: List release artifacts
+        run: ls -lh release-files
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: EasyTier CPUI ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: release-files/*
+          token: ${{ secrets.GITHUB_TOKEN }}

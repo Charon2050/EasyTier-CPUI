@@ -1,24 +1,36 @@
-# EasyTier
+<div align="center">
+  <img src="assets/logo.svg" width="84" alt="EasyTier CPUI Logo">
+  <h1>EasyTier CPUI</h1>
+</div>
 
-[![Github release](https://img.shields.io/github/v/tag/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/releases)
-[![GitHub](https://img.shields.io/github/license/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/blob/main/LICENSE)
-[![GitHub last commit](https://img.shields.io/github/last-commit/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/commits/main)
-[![GitHub issues](https://img.shields.io/github/issues/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/issues)
-[![GitHub Core Actions](https://github.com/EasyTier/EasyTier/actions/workflows/core.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/core.yml)
-[![GitHub GUI Actions](https://github.com/EasyTier/EasyTier/actions/workflows/gui.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/gui.yml)
-[![GitHub Test Actions](https://github.com/EasyTier/EasyTier/actions/workflows/test.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/test.yml)
-[<img src="https://devin.ai/assets/askdeepwiki.png" alt="Ask DeepWiki" height="20"/>](https://deepwiki.com/EasyTier/EasyTier)
+[![Github release](https://img.shields.io/github/v/tag/Charon2050/EasyTier-CPUI)](https://github.com/Charon2050/EasyTier-CPUI/releases)
+[![GitHub](https://img.shields.io/github/license/Charon2050/EasyTier-CPUI)](https://github.com/Charon2050/EasyTier-CPUI/blob/main/LICENSE)
+[![GitHub last commit](https://img.shields.io/github/last-commit/Charon2050/EasyTier-CPUI)](https://github.com/Charon2050/EasyTier-CPUI/commits/main)
+[![GitHub GUI Actions](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/gui.yml/badge.svg)](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/gui.yml)
+[![GitHub Mobile Actions](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/mobile.yml/badge.svg)](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/mobile.yml)
 
 [简体中文](/README_CN.md) | [English](/README.md)
 
-> ✨ 一个由 Rust 和 Tokio 驱动的简单、安全、去中心化的异地组网方案
+> ✨ 基于 [EasyTier](https://github.com/EasyTier/EasyTier) 与原生无 GPU 框架 [CPUI](https://cpui.io/) 重构的跨平台异地组网客户端，由纯 Rust 与 Tokio 驱动
 
 <p align="center">
-<img src="assets/config-page.png" width="300" alt="配置页面">
-<img src="assets/running-page.png" width="300" alt="运行页面">
+  <img src="assets/cpui-desktop-light.png" width="49%" alt="EasyTier CPUI 桌面浅色主题">
+  <img src="assets/cpui-desktop-dark.png" width="49%" alt="EasyTier CPUI 桌面深色主题">
+</p>
+<p align="center">
+  <img src="assets/cpui-desktop-empty.png" width="66%" alt="EasyTier CPUI 首次引导界面">
+  <img src="assets/cpui-mobile-dark.png" width="24%" alt="EasyTier CPUI 移动端自适应界面">
 </p>
 
-📚 **[完整文档](https://easytier.cn)** | 🖥️ **[Web 控制台](https://easytier.cn/web)** | 📝 **[下载发布版本](https://github.com/EasyTier/EasyTier/releases)** | **[Nightly](https://github.com/EasyTier/EasyTier/releases/tag/nightly)** | 🧩 **[第三方工具](https://easytier.cn/guide/installation_gui.html#%E7%AC%AC%E4%B8%89%E6%96%B9%E5%9B%BE%E5%BD%A2%E7%95%8C%E9%9D%A2)** | ❤️ **[赞助](#赞助)**
+📚 **[EasyTier 官方文档](https://easytier.cn)** | 🖥️ **[Web 控制台](https://easytier.cn/web)** | 📝 **[下载发布版本 (Win / macOS / Linux / Android)](https://github.com/Charon2050/EasyTier-CPUI/releases)** | ❤️ **[赞助](#赞助)**
+
+## EasyTier CPUI 新界面亮点
+
+- 🪶 **纯 Rust 原生 GUI（零 Node.js / 无 WebView）**：基于 [CPUI](https://cpui.io/) 从零重构，纯 CPU 渲染、内存占用极低、秒级启动，支持 **Windows、macOS、Linux、Android**。
+- 🧭 **现代化左右分栏交互**：左侧为可调节宽度的配置列表（带实时运行状态点与快捷启停按钮）；右侧主界面在网络启用时实时展示虚拟 IP、在线节点、流量延迟与可排序的对等节点路由表，下方无缝衔接分类配置参数，全部功能说明采用悬停 `?` 问号提示框，告别冗杂小字。
+- 🌓 **深色 / 浅色 / 跟随系统与多端自适应**：一键切换深浅主题，宽屏桌面端与窄屏移动端自动切换分栏与抽屉导航布局。
+- ☁️ **远程配置链接导入与定时更新**：支持通过 HTTP/HTTPS 链接导入 TOML 配置，可设定定时刷新周期并在远程内容变更时自动重载运行中的网络。
+- 📌 **系统托盘右键快捷启停**：最小化至后台常驻，右键任务栏 / 菜单栏图标即可直接勾选切换任意配置的启动与停止。
 
 ## 特性
 

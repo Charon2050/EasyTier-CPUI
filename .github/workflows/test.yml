@@ -46,8 +46,8 @@ jobs:
         ".config/nextest.toml",
         "pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", "easytier/**",
         "easytier-core/**", "easytier-proto/**", "easytier-rpc-build/**",
-        "easytier-web/**", "easytier-gui/src-tauri/**",
-        "tauri-plugin-vpnservice/**", "easytier-contrib/**",
+        "easytier-web/**", "easytier-gui/**",
+        "easytier-contrib/**",
         ".github/workflows/test.yml", ".github/actions/**"]
     outputs:
       full_build: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'releases/') }}

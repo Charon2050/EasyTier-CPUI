@@ -1,24 +1,36 @@
-# EasyTier
+<div align="center">
+  <img src="assets/logo.svg" width="84" alt="EasyTier CPUI Logo">
+  <h1>EasyTier CPUI</h1>
+</div>
 
-[![Github release](https://img.shields.io/github/v/tag/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/releases)
-[![GitHub](https://img.shields.io/github/license/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/blob/main/LICENSE)
-[![GitHub last commit](https://img.shields.io/github/last-commit/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/commits/main)
-[![GitHub issues](https://img.shields.io/github/issues/EasyTier/EasyTier)](https://github.com/EasyTier/EasyTier/issues)
-[![GitHub Core Actions](https://github.com/EasyTier/EasyTier/actions/workflows/core.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/core.yml)
-[![GitHub GUI Actions](https://github.com/EasyTier/EasyTier/actions/workflows/gui.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/gui.yml)
-[![GitHub Test Actions](https://github.com/EasyTier/EasyTier/actions/workflows/test.yml/badge.svg)](https://github.com/EasyTier/EasyTier/actions/workflows/test.yml)
-[<img src="https://devin.ai/assets/askdeepwiki.png" alt="Ask DeepWiki" height="20"/>](https://deepwiki.com/EasyTier/EasyTier)
+[![Github release](https://img.shields.io/github/v/tag/Charon2050/EasyTier-CPUI)](https://github.com/Charon2050/EasyTier-CPUI/releases)
+[![GitHub](https://img.shields.io/github/license/Charon2050/EasyTier-CPUI)](https://github.com/Charon2050/EasyTier-CPUI/blob/main/LICENSE)
+[![GitHub last commit](https://img.shields.io/github/last-commit/Charon2050/EasyTier-CPUI)](https://github.com/Charon2050/EasyTier-CPUI/commits/main)
+[![GitHub GUI Actions](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/gui.yml/badge.svg)](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/gui.yml)
+[![GitHub Mobile Actions](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/mobile.yml/badge.svg)](https://github.com/Charon2050/EasyTier-CPUI/actions/workflows/mobile.yml)
 
 [简体中文](/README_CN.md) | [English](/README.md)
 
-> ✨ A simple, secure, decentralized virtual private network solution powered by Rust and Tokio
+> ✨ A simple, secure, decentralized mesh VPN powered by Rust, Tokio, and a brand-new native GPU-free [CPUI](https://cpui.io/) interface (Fork of [EasyTier](https://github.com/EasyTier/EasyTier))
 
 <p align="center">
-<img src="assets/config-page.png" width="300" alt="config page">
-<img src="assets/running-page.png" width="300" alt="running page">
+  <img src="assets/cpui-desktop-light-en.png" width="49%" alt="EasyTier CPUI Desktop Light">
+  <img src="assets/cpui-desktop-dark.png" width="49%" alt="EasyTier CPUI Desktop Dark">
+</p>
+<p align="center">
+  <img src="assets/cpui-desktop-empty.png" width="66%" alt="EasyTier CPUI Onboarding">
+  <img src="assets/cpui-mobile-dark.png" width="24%" alt="EasyTier CPUI Mobile">
 </p>
 
-📚 **[Full Documentation](https://easytier.cn/en/)** | 🖥️ **[Web Console](https://easytier.cn/web)** | 📝 **[Download Releases](https://github.com/EasyTier/EasyTier/releases)** | **[Nightly](https://github.com/EasyTier/EasyTier/releases/tag/nightly)** | 🧩 **[Third Party Tools](https://easytier.cn/en/guide/installation_gui.html#third-party-graphical-interfaces)** | ❤️ **[Sponsor](#sponsor)**
+📚 **[EasyTier Documentation](https://easytier.cn/en/)** | 🖥️ **[Web Console](https://easytier.cn/web)** | 📝 **[Download Releases (Win / macOS / Linux / Android)](https://github.com/Charon2050/EasyTier-CPUI/releases)** | ❤️ **[Sponsor](#sponsor)**
+
+## What's New in EasyTier CPUI
+
+- 🪶 **Pure Rust Native UI (Zero Node.js / WebView)**: Rebuilt from scratch with [CPUI](https://cpui.io/), rendering directly on the CPU with minimal memory footprint and instant startup across **Windows, macOS, Linux, and Android**.
+- 🧭 **Master-Detail Workspace**: Left resizable configuration list with live status indicators and quick power toggles; right panel combines live connection KPIs, sortable peers & routes table, and categorized configuration parameters with hover `?` help tooltips.
+- 🌓 **Light / Dark / System Themes & Responsive Layout**: Smoothly adapts between desktop split-view and mobile portrait drawer layouts.
+- ☁️ **Remote Config Subscriptions**: Import EasyTier TOML profiles from HTTP/HTTPS URLs with scheduled background auto-updates and optional automatic reload on change.
+- 📌 **System Tray Quick Controls**: Right-click the taskbar / menu bar icon to start or stop any saved profile directly without opening the main window.
 
 ## Features
 

@@ -1,0 +1,101 @@
+[package]
+name = "easytier-gui"
+version = "2.7.2"
+description = "EasyTier CPUI — Native cross-platform mesh VPN client"
+authors = ["EasyTier Contributors"]
+edition.workspace = true
+rust-version.workspace = true
+license = "LGPL-3.0-only"
+
+[lib]
+name = "easytier_gui"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "easytier-gui"
+path = "src/main.rs"
+
+[dependencies]
+cpui = "0.4.3"
+easytier = { workspace = true, default-features = true, features = ["system-proxy"] }
+easytier-core = { workspace = true, default-features = true }
+tokio = { workspace = true, default-features = true, features = ["full"] }
+anyhow.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+toml.workspace = true
+uuid = { workspace = true, features = ["v4", "serde"] }
+chrono = { workspace = true, features = ["serde"] }
+url = { workspace = true, features = ["serde"] }
+reqwest = { workspace = true, features = ["rustls-no-provider", "system-proxy"] }
+sha2.workspace = true
+tracing.workspace = true
+sys-locale.workspace = true
+gethostname.workspace = true
+once_cell.workspace = true
+parking_lot.workspace = true
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+cpui-desktop = "0.4.3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+winapi = { workspace = true, features = ["securitybaseapi", "processthreadsapi"] }
+
+[target.'cfg(target_family = "unix")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework-sys = "2.17.0"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[build-dependencies]
+thunk-rs = { workspace = true, features = ["win7"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[package.metadata.packager]
+product-name = "EasyTier"
+identifier = "cn.easytier.gui"
+description = "Simple, secure, decentralized mesh VPN client built with CPUI"
+long-description = """
+EasyTier is a simple, secure, decentralized virtual private network solution powered by Rust, Tokio, and CPUI.
+Manage multiple mesh networks, import and auto-sync remote configurations, monitor live peer routes, and toggle networks from the system tray."""
+authors = ["EasyTier"]
+category = "Network"
+icons = [
+    "icons/128x128.png",
+    "icons/256x256.png",
+    "icons/512x512.png",
+    "icons/icon.png",
+    "icons/icon.icns",
+    "icons/icon.ico",
+]
+
+[package.metadata.packager.macos]
+minimum-system-version = "13.0"
+
+[package.metadata.packager.deb]
+package-name = "easytier-gui"
+depends = [
+    "libx11-6",
+    "libx11-xcb1",
+    "libxcb1",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+    "libwayland-client0",
+    "fontconfig",
+]
+
+[package.metadata.cargo-machete]
+ignored = [
+    "thunk-rs",
+    "winresource",
+]

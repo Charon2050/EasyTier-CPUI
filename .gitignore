@@ -40,8 +40,9 @@ easytier-web/config-generator/src/generated/
 
 .vite
 
-easytier-gui/src-tauri/*.dll
-easytier-gui/src-tauri/*.sys
+easytier-gui/*.dll
+easytier-gui/*.sys
+/release-packages/
 /easytier-contrib/easytier-ohrs/dist/
 
 .direnv
