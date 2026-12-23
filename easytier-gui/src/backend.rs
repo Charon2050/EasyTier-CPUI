@@ -549,6 +549,10 @@ async fn start_instance(
     profile_id: &str,
     toml_config: &str,
 ) -> Result<()> {
+    #[cfg(target_os = "windows")]
+    crate::wintun_embed::ensure_wintun_dll()
+        .context("failed to prepare signed wintun.dll driver")?;
+
     let uuid = Uuid::parse_str(profile_id).context("invalid profile UUID")?;
     let loader = TomlConfigLoader::new_from_str(toml_config)
         .context("failed to parse EasyTier TOML configuration")?;

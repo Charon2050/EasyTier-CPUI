@@ -7,6 +7,7 @@ pub mod widgets;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Instant;
 
 use chrono::Utc;
 use cpui::{App, AppControl, Bitmap, FileDialog, IconName, Options, Side, Style, Ui, Window};
@@ -17,7 +18,7 @@ use crate::backend::{BackendCommand, BackendEvent, BackendHandle};
 use crate::i18n::{Language, tr};
 use crate::model::{
     AppSettings, InstanceRunState, NetworkProfile, ProfileEditorState, RemoteConfigSource,
-    RuntimeNetworkSnapshot, UPDATE_INTERVAL_MINS,
+    RuntimeNetworkSnapshot, TrafficHistory, UPDATE_INTERVAL_MINS,
 };
 use crate::storage;
 use crate::theme::{ThemeMode, dark_theme, light_theme};
@@ -31,7 +32,7 @@ use crate::ui::dialogs::{
 use crate::ui::editor::{EditorAction, EditorTab, render_editor_panel};
 use crate::ui::empty_state::{EmptyAction, render_empty_state};
 use crate::ui::sidebar::{SidebarAction, render_sidebar};
-use crate::ui::widgets::state_badge_info;
+use crate::ui::widgets::{state_badge_info, window_caption_controls};
 
 const MOBILE_BREAKPOINT: f32 = 760.0;
 const LOGO_PNG: &[u8] = include_bytes!("../../icons/icon.png");
@@ -43,6 +44,10 @@ pub fn window_options() -> Options {
         .size(1120, 740)
         .min_size(360, 560)
         .themes(light_theme(), dark_theme());
+    #[cfg(target_os = "windows")]
+    {
+        opts = opts.decorations(false);
+    }
     if let Ok(icon) = Bitmap::from_png(WINDOW_ICON_PNG) {
         opts = opts.icon(icon);
     }
@@ -56,6 +61,7 @@ pub struct EasyTierApp {
     pub editor: Option<ProfileEditorState>,
     pub editor_tab: EditorTab,
     pub snapshots: HashMap<String, RuntimeNetworkSnapshot>,
+    pub traffic: HashMap<String, TrafficHistory>,
     pub connection_view: ConnectionViewState,
     pub search_query: String,
     pub syncing_profiles: HashSet<String>,
@@ -79,6 +85,7 @@ pub struct EasyTierApp {
     locale_applied: Option<Language>,
     quitting: bool,
     is_demo: bool,
+    custom_titlebar: bool,
 }
 
 impl EasyTierApp {
@@ -119,6 +126,7 @@ impl EasyTierApp {
             editor,
             editor_tab: EditorTab::Basic,
             snapshots,
+            traffic: HashMap::new(),
             connection_view: ConnectionViewState::default(),
             search_query: String::new(),
             syncing_profiles: HashSet::new(),
@@ -140,6 +148,7 @@ impl EasyTierApp {
             locale_applied: None,
             quitting: false,
             is_demo: false,
+            custom_titlebar: cfg!(target_os = "windows"),
         }
     }
 
@@ -148,7 +157,9 @@ impl EasyTierApp {
         settings: AppSettings,
         profiles: Vec<NetworkProfile>,
         snapshots: HashMap<String, RuntimeNetworkSnapshot>,
+        traffic: HashMap<String, TrafficHistory>,
         selected_id: Option<String>,
+        custom_titlebar: bool,
     ) -> Self {
         let editor = selected_id
             .as_deref()
@@ -161,6 +172,7 @@ impl EasyTierApp {
             editor,
             editor_tab: EditorTab::Basic,
             snapshots,
+            traffic,
             connection_view: ConnectionViewState::default(),
             search_query: String::new(),
             syncing_profiles: HashSet::new(),
@@ -182,6 +194,7 @@ impl EasyTierApp {
             locale_applied: None,
             quitting: false,
             is_demo: true,
+            custom_titlebar,
         }
     }
 
@@ -432,7 +445,15 @@ impl EasyTierApp {
         for event in events {
             match event {
                 BackendEvent::Snapshots(map) => {
+                    let now = Instant::now();
                     for (id, snap) in map {
+                        if snap.state == InstanceRunState::Running {
+                            self.traffic.entry(id.clone()).or_default().push_totals(
+                                snap.total_rx_bytes,
+                                snap.total_tx_bytes,
+                                now,
+                            );
+                        }
                         self.snapshots.insert(id, snap);
                     }
                 }
@@ -443,6 +464,12 @@ impl EasyTierApp {
                         .or_insert_with(|| RuntimeNetworkSnapshot::stopped(&profile_id));
                     if let InstanceRunState::Error(ref msg) = state {
                         self.pending_toasts.push((true, msg.clone()));
+                    }
+                    if matches!(
+                        state,
+                        InstanceRunState::Stopped | InstanceRunState::Error(_)
+                    ) {
+                        self.traffic.remove(&profile_id);
                     }
                     entry.state = state;
                 }
@@ -644,6 +671,18 @@ impl EasyTierApp {
         if self.profiles.is_empty() {
             if narrow {
                 self.render_mobile_topbar(ui, tr(lang, "EasyTier", "EasyTier"), None);
+            } else if self.custom_titlebar {
+                ui.row()
+                    .w_fill()
+                    .px(14)
+                    .py(10)
+                    .justify_end()
+                    .items_center()
+                    .bg(t.background)
+                    .drag_window()
+                    .children(|ui| {
+                        window_caption_controls(ui, lang);
+                    });
             }
             let empty_action = render_empty_state(ui, lang, &self.logo, narrow);
             match empty_action {
@@ -704,7 +743,7 @@ impl EasyTierApp {
         let mut want_duplicate = false;
         let mut want_delete = false;
 
-        ui.container(header_style).children(|ui| {
+        ui.container(header_style).drag_window().children(|ui| {
             ui.row().gap(8).items_center().children(|ui| {
                 if narrow
                     && ui
@@ -816,6 +855,12 @@ impl EasyTierApp {
                         want_delete = true;
                     }
                 });
+
+                if self.custom_titlebar {
+                    ui.row().pl(6).items_center().children(|ui| {
+                        window_caption_controls(ui, lang);
+                    });
+                }
             });
         });
 
@@ -827,8 +872,15 @@ impl EasyTierApp {
         ui.scroll().fill().p(pad).gap(16).children(|ui| {
             // 1. Live Connection Info panel when enabled / starting / error
             if snap.state != InstanceRunState::Stopped {
-                conn_action =
-                    render_connection_panel(ui, lang, &snap, &mut self.connection_view, narrow);
+                let traffic = self.traffic.get(&profile.id);
+                conn_action = render_connection_panel(
+                    ui,
+                    lang,
+                    &snap,
+                    traffic,
+                    &mut self.connection_view,
+                    narrow,
+                );
             }
 
             // 2. Configuration Parameters panel
@@ -931,7 +983,7 @@ impl EasyTierApp {
             .items_center()
             .justify_between()
             .bg(t.background);
-        ui.container(bar_style).children(|ui| {
+        ui.container(bar_style).drag_window().children(|ui| {
             ui.row().gap(10).items_center().children(|ui| {
                 if ui
                     .button(tr(lang, "配置列表", "Profiles"))
@@ -977,6 +1029,9 @@ impl EasyTierApp {
                     .clicked()
                 {
                     self.pending_open_dialog = Some("app_settings");
+                }
+                if self.custom_titlebar {
+                    window_caption_controls(ui, lang);
                 }
             });
         });

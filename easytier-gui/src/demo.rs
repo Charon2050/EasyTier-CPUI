@@ -5,13 +5,18 @@ use chrono::Utc;
 use crate::i18n::Language;
 use crate::model::{
     AppSettings, InstanceRunState, NetworkProfile, PeerConnKind, PeerRowSnapshot,
-    RemoteConfigSource, RuntimeNetworkSnapshot,
+    RemoteConfigSource, RuntimeNetworkSnapshot, TrafficHistory, TrafficSample,
 };
 use crate::theme::ThemeMode;
 use crate::ui::EasyTierApp;
 
 /// Builds a rich demo app with realistic profiles & live peers for headless screenshot verification.
-pub fn build_demo_app(theme_mode: ThemeMode, lang: Language, empty: bool) -> EasyTierApp {
+pub fn build_demo_app(
+    theme_mode: ThemeMode,
+    lang: Language,
+    empty: bool,
+    custom_titlebar: bool,
+) -> EasyTierApp {
     let settings = AppSettings {
         theme_mode,
         language: lang,
@@ -20,7 +25,14 @@ pub fn build_demo_app(theme_mode: ThemeMode, lang: Language, empty: bool) -> Eas
     };
 
     if empty {
-        return EasyTierApp::new_demo(settings, Vec::new(), HashMap::new(), None);
+        return EasyTierApp::new_demo(
+            settings,
+            Vec::new(),
+            HashMap::new(),
+            HashMap::new(),
+            None,
+            custom_titlebar,
+        );
     }
 
     let now = Utc::now().timestamp();
@@ -240,6 +252,29 @@ uri = "wss://relay.example.com:11012"
         },
     );
 
+    // Realistic 60-second live throughput series (bytes/sec)
+    let mut traffic = HashMap::new();
+    let mut samples = Vec::with_capacity(60);
+    for i in 0..60 {
+        let t = i as f64;
+        let rx_burst = 5.4 * (-(t - 42.0).powi(2) / 55.0).exp();
+        let tx_burst = 2.6 * (-(t - 28.0).powi(2) / 48.0).exp();
+        let rx_mb = 5.8 + 3.2 * (t * 0.14).sin() + 1.8 * (t * 0.29 + 1.0).cos() + rx_burst;
+        let tx_mb = 2.6 + 1.4 * (t * 0.16 + 0.6).sin() + 0.9 * (t * 0.25).cos() + tx_burst;
+        samples.push(TrafficSample {
+            rx_bps: rx_mb.max(0.6) * 1024.0 * 1024.0,
+            tx_bps: tx_mb.max(0.3) * 1024.0 * 1024.0,
+        });
+    }
+    traffic.insert(p1.id.clone(), TrafficHistory::from_samples(samples));
+
     let sel = Some(p1.id.clone());
-    EasyTierApp::new_demo(settings, vec![p1, p2, p3], snapshots, sel)
+    EasyTierApp::new_demo(
+        settings,
+        vec![p1, p2, p3],
+        snapshots,
+        traffic,
+        sel,
+        custom_titlebar,
+    )
 }

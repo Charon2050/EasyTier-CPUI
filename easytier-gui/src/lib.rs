@@ -13,6 +13,8 @@ pub mod theme;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod tray;
 pub mod ui;
+#[cfg(target_os = "windows")]
+pub mod wintun_embed;
 
 pub fn current_exe_path() -> String {
     if let Ok(appimage_path) = std::env::var("APPIMAGE")
@@ -55,6 +57,11 @@ pub fn run_gui() -> std::process::ExitCode {
     easytier::utils::panic::setup_panic_handler();
     easytier::utils::init_crypto_provider();
 
+    #[cfg(target_os = "windows")]
+    if let Err(err) = wintun_embed::ensure_wintun_dll() {
+        eprintln!("Warning: could not prepare embedded wintun.dll: {err}");
+    }
+
     #[cfg(target_os = "linux")]
     if let Err(error) = easytier::instance::dns_server::recover_system_dns_at_startup() {
         eprintln!("Could not restore system DNS before startup: {error}");
@@ -90,6 +97,10 @@ pub fn run_gui() -> std::process::ExitCode {
 }
 
 pub fn run_cli() -> std::process::ExitCode {
+    #[cfg(target_os = "windows")]
+    if let Err(err) = wintun_embed::ensure_wintun_dll() {
+        eprintln!("Warning: could not prepare embedded wintun.dll: {err}");
+    }
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

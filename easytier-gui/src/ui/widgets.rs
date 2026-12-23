@@ -40,24 +40,6 @@ pub fn field_label(ui: &mut Ui<'_>, id: impl Hash, label: &str, help: Option<&st
     });
 }
 
-/// Renders a clean section heading row with icon and optional `?` tooltip.
-pub fn section_title(
-    ui: &mut Ui<'_>,
-    id: impl Hash,
-    icon: IconName,
-    title: &str,
-    help: Option<&str>,
-) {
-    let t = ui.theme();
-    ui.row().w_fill().gap(8).items_center().children(|ui| {
-        ui.icon(icon).size(16).text_color(t.accent);
-        ui.text(title).font_semibold();
-        if let Some(tip) = help {
-            help_tip(ui, id, tip);
-        }
-    });
-}
-
 /// Renders a toggle switch row with a `?` help icon instead of small helper text.
 pub fn switch_row(
     ui: &mut Ui<'_>,
@@ -199,6 +181,80 @@ pub fn format_bytes(bytes: u64) -> String {
     } else {
         format!("{bytes} B")
     }
+}
+
+/// Formats throughput in bytes per second into compact human-readable units.
+pub fn format_rate(bps: f64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    const GB: f64 = MB * 1024.0;
+    let v = bps.max(0.0);
+    if v >= GB {
+        format!("{:.2} GB/s", v / GB)
+    } else if v >= MB {
+        format!("{:.1} MB/s", v / MB)
+    } else if v >= KB {
+        format!("{:.1} KB/s", v / KB)
+    } else {
+        format!("{:.0} B/s", v)
+    }
+}
+
+/// Strips CIDR suffix (e.g. `/24`) from an IPv4/IPv6 address string.
+pub fn bare_ip(ip: &str) -> &str {
+    ip.split('/').next().unwrap_or(ip).trim()
+}
+
+/// Custom-drawn desktop window caption controls (Minimize, Maximize/Restore, Close)
+/// for frameless Windows windows. Marks the maximize button for native Windows 11 Snap Layouts.
+pub fn window_caption_controls(ui: &mut Ui<'_>, lang: Language) {
+    let maximized = ui.window_maximized();
+    ui.row().gap(2).items_center().children(|ui| {
+        if ui
+            .button(tr(lang, "最小化", "Minimize"))
+            .icon(IconName::Minus)
+            .icon_only()
+            .ghost()
+            .small()
+            .tab_stop(false)
+            .tooltip(tr(lang, "最小化", "Minimize"))
+            .clicked()
+        {
+            ui.minimize_window();
+        }
+
+        let (max_lbl, max_icon) = if maximized {
+            (tr(lang, "还原", "Restore"), IconName::WindowRestore)
+        } else {
+            (tr(lang, "最大化", "Maximize"), IconName::WindowMaximize)
+        };
+        if ui
+            .button(max_lbl)
+            .icon(max_icon)
+            .icon_only()
+            .ghost()
+            .small()
+            .tab_stop(false)
+            .tooltip(max_lbl)
+            .maximize_button()
+            .clicked()
+        {
+            ui.set_window_maximized(!maximized);
+        }
+
+        if ui
+            .button(tr(lang, "关闭", "Close"))
+            .icon(IconName::Close)
+            .icon_only()
+            .ghost()
+            .small()
+            .tab_stop(false)
+            .tooltip(tr(lang, "关闭", "Close"))
+            .clicked()
+        {
+            ui.request_close();
+        }
+    });
 }
 
 /// Formats a Unix timestamp into a compact local timestamp string.

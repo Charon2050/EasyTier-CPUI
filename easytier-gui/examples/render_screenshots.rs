@@ -14,10 +14,11 @@ struct ShotSpec<'a> {
     theme_mode: ThemeMode,
     lang: Language,
     empty: bool,
+    custom_titlebar: bool,
 }
 
 fn render_shot(out_dir: &Path, spec: ShotSpec<'_>) {
-    let mut app = build_demo_app(spec.theme_mode, spec.lang, spec.empty);
+    let mut app = build_demo_app(spec.theme_mode, spec.lang, spec.empty, spec.custom_titlebar);
     let theme = match spec.theme_mode {
         ThemeMode::Dark => dark_theme(),
         _ => light_theme(),
@@ -69,6 +70,7 @@ fn main() {
             theme_mode: ThemeMode::Light,
             lang: Language::ZhCn,
             empty: false,
+            custom_titlebar: true,
         },
         ShotSpec {
             name: "desktop-dark",
@@ -78,6 +80,7 @@ fn main() {
             theme_mode: ThemeMode::Dark,
             lang: Language::ZhCn,
             empty: false,
+            custom_titlebar: true,
         },
         ShotSpec {
             name: "desktop-empty",
@@ -87,6 +90,7 @@ fn main() {
             theme_mode: ThemeMode::Light,
             lang: Language::ZhCn,
             empty: true,
+            custom_titlebar: true,
         },
         ShotSpec {
             name: "mobile-dark",
@@ -96,6 +100,7 @@ fn main() {
             theme_mode: ThemeMode::Dark,
             lang: Language::ZhCn,
             empty: false,
+            custom_titlebar: false,
         },
         ShotSpec {
             name: "desktop-light-en",
@@ -105,6 +110,7 @@ fn main() {
             theme_mode: ThemeMode::Light,
             lang: Language::EnUs,
             empty: false,
+            custom_titlebar: true,
         },
     ] {
         render_shot(&out_dir, spec);

@@ -1,3 +1,6 @@
+use std::collections::VecDeque;
+use std::time::Instant;
+
 use anyhow::{Context, Result};
 use chrono::Utc;
 use easytier::common::config::{ConfigLoader, NetworkConfig, NetworkConfigExt, TomlConfigLoader};
@@ -646,6 +649,78 @@ pub struct PeerRowSnapshot {
     pub nat_type: String,
     pub version: String,
     pub proxy_cidrs: Vec<String>,
+}
+
+pub const TRAFFIC_HISTORY_LEN: usize = 60;
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TrafficSample {
+    pub rx_bps: f64,
+    pub tx_bps: f64,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct TrafficHistory {
+    samples: VecDeque<TrafficSample>,
+    last_rx_bytes: Option<u64>,
+    last_tx_bytes: Option<u64>,
+    last_at: Option<Instant>,
+}
+
+impl TrafficHistory {
+    pub fn from_samples(samples: Vec<TrafficSample>) -> Self {
+        let mut q = VecDeque::with_capacity(TRAFFIC_HISTORY_LEN);
+        for s in samples.into_iter().take(TRAFFIC_HISTORY_LEN) {
+            q.push_back(s);
+        }
+        Self {
+            samples: q,
+            last_rx_bytes: None,
+            last_tx_bytes: None,
+            last_at: None,
+        }
+    }
+
+    pub fn push_totals(&mut self, rx_bytes: u64, tx_bytes: u64, now: Instant) {
+        if let (Some(prev_rx), Some(prev_tx), Some(prev_at)) =
+            (self.last_rx_bytes, self.last_tx_bytes, self.last_at)
+        {
+            let dt = now.saturating_duration_since(prev_at).as_secs_f64();
+            if dt >= 0.2 {
+                let dt = dt.clamp(0.2, 10.0);
+                let rx_bps = rx_bytes.saturating_sub(prev_rx) as f64 / dt;
+                let tx_bps = tx_bytes.saturating_sub(prev_tx) as f64 / dt;
+                if self.samples.len() >= TRAFFIC_HISTORY_LEN {
+                    self.samples.pop_front();
+                }
+                self.samples.push_back(TrafficSample { rx_bps, tx_bps });
+                self.last_rx_bytes = Some(rx_bytes);
+                self.last_tx_bytes = Some(tx_bytes);
+                self.last_at = Some(now);
+            }
+        } else {
+            self.last_rx_bytes = Some(rx_bytes);
+            self.last_tx_bytes = Some(tx_bytes);
+            self.last_at = Some(now);
+            if self.samples.is_empty() {
+                self.samples.push_back(TrafficSample::default());
+            }
+        }
+    }
+
+    pub fn samples(&self) -> &VecDeque<TrafficSample> {
+        &self.samples
+    }
+
+    pub fn latest(&self) -> TrafficSample {
+        self.samples.back().copied().unwrap_or_default()
+    }
+
+    pub fn peak_bps(&self) -> f64 {
+        self.samples
+            .iter()
+            .fold(0.0_f64, |acc, s| acc.max(s.rx_bps).max(s.tx_bps))
+    }
 }
 
 #[derive(Debug, Clone)]

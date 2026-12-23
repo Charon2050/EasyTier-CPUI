@@ -44,7 +44,7 @@ pub fn render_sidebar(
         .count();
 
     ui.column().fill().bg(t.surface).children(|ui| {
-        // Brand header
+        // Brand header (acts as draggable title bar region on desktop)
         ui.row()
             .w_fill()
             .px(14)
@@ -52,6 +52,7 @@ pub fn render_sidebar(
             .gap(10)
             .items_center()
             .justify_between()
+            .drag_window()
             .children(|ui| {
                 ui.row().gap(10).items_center().children(|ui| {
                     ui.image(logo).w(30).h(30);

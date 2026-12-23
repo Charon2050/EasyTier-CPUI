@@ -6,9 +6,7 @@ use crate::model::{
     COMPRESS_ALGOS, ENCRYPTION_ALGOS, NetworkProfile, PRESET_PUBLIC_SERVERS, PortForwardDraft,
     ProfileEditorState, UPDATE_INTERVAL_MINS,
 };
-use crate::ui::widgets::{
-    field_label, format_timestamp, help_tip, section_title, surface_card, switch_row,
-};
+use crate::ui::widgets::{field_label, format_timestamp, help_tip, surface_card, switch_row};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum EditorTab {
@@ -41,24 +39,39 @@ pub fn render_editor_panel(
     let mut action = EditorAction::None;
 
     surface_card(ui, |ui| {
-        // Section header + tab bar
+        let tabs = if narrow {
+            [
+                (EditorTab::Basic, tr(lang, "基础", "Basic")),
+                (EditorTab::Routing, tr(lang, "路由", "Route")),
+                (EditorTab::Advanced, tr(lang, "高级", "Adv")),
+                (EditorTab::Remote, tr(lang, "远程", "Sync")),
+                (EditorTab::RawToml, "TOML"),
+            ]
+        } else {
+            [
+                (EditorTab::Basic, tr(lang, "基础网络", "Basic")),
+                (EditorTab::Routing, tr(lang, "路由与代理", "Routing")),
+                (EditorTab::Advanced, tr(lang, "高级选项", "Advanced")),
+                (EditorTab::Remote, tr(lang, "远程订阅", "Remote")),
+                (EditorTab::RawToml, "TOML"),
+            ]
+        };
+
+        // Tab bar directly at the top (no redundant section title row); unsaved actions sit inline on the right
         ui.row()
             .w_fill()
             .justify_between()
             .items_center()
             .gap(8)
             .children(|ui| {
-                section_title(
-                    ui,
-                    "cfg_params",
-                    IconName::Wrench,
-                    tr(lang, "配置参数", "Configuration"),
-                    Some(tr(
-                        lang,
-                        "修改参数后点击右上角“保存”生效；若网络正在运行，保存将自动平滑重启该实例",
-                        "Click Save after editing. Running networks restart automatically to apply changes.",
-                    )),
-                );
+                if ui.tabs(tab, &tabs).line().changed()
+                    && *tab == EditorTab::RawToml
+                    && !ed.raw_toml_dirty
+                    && let Ok(toml) = ed.build_toml()
+                {
+                    ed.raw_toml = toml;
+                    ed.raw_toml_error = None;
+                }
                 if ed.dirty {
                     ui.row().gap(6).items_center().children(|ui| {
                         ui.badge(tr(lang, "未保存", "Unsaved")).warning();
@@ -82,32 +95,6 @@ pub fn render_editor_panel(
                     });
                 }
             });
-
-        let tabs = if narrow {
-            [
-                (EditorTab::Basic, tr(lang, "基础", "Basic")),
-                (EditorTab::Routing, tr(lang, "路由", "Route")),
-                (EditorTab::Advanced, tr(lang, "高级", "Adv")),
-                (EditorTab::Remote, tr(lang, "远程", "Sync")),
-                (EditorTab::RawToml, "TOML"),
-            ]
-        } else {
-            [
-                (EditorTab::Basic, tr(lang, "基础网络", "Basic")),
-                (EditorTab::Routing, tr(lang, "路由与代理", "Routing")),
-                (EditorTab::Advanced, tr(lang, "高级选项", "Advanced")),
-                (EditorTab::Remote, tr(lang, "远程订阅", "Remote")),
-                (EditorTab::RawToml, "TOML"),
-            ]
-        };
-        if ui.tabs(tab, &tabs).line().changed()
-            && *tab == EditorTab::RawToml
-            && !ed.raw_toml_dirty
-            && let Ok(toml) = ed.build_toml()
-        {
-            ed.raw_toml = toml;
-            ed.raw_toml_error = None;
-        }
 
         ui.column()
             .w_fill()

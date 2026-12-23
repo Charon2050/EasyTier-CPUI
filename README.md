@@ -27,10 +27,11 @@
 ## What's New in EasyTier CPUI
 
 - 🪶 **Pure Rust Native UI (Zero Node.js / WebView)**: Rebuilt from scratch with [CPUI](https://cpui.io/), rendering directly on the CPU with minimal memory footprint and instant startup across **Windows, macOS, Linux, and Android**.
-- 🧭 **Master-Detail Workspace**: Left resizable configuration list with live status indicators and quick power toggles; right panel combines live connection KPIs, sortable peers & routes table, and categorized configuration parameters with hover `?` help tooltips.
-- 🌓 **Light / Dark / System Themes & Responsive Layout**: Smoothly adapts between desktop split-view and mobile portrait drawer layouts.
+- 🧭 **Borderless Master-Detail Workspace**: Left resizable configuration list with live status indicators and quick power toggles; right panel combines live KPIs, a 60-second dual-series RX/TX traffic curve, sortable peers table (with bare virtual IP one-click copy), copyable event logs, and tabbed configuration parameters with hover `?` help tooltips.
+- 🪟 **Custom Frameless Windows Title Bar**: Removes the native Windows title bar in favor of a sleek integrated drag header with custom Minimize / Maximize (Windows 11 Snap Layouts) / Close controls.
+- 🌓 **Tonal Light / Dark / System Themes & Responsive Layout**: Clean borderless cards (light cards on gray canvas / obsidian cards on dark charcoal canvas) that smoothly adapt between desktop split-view and mobile portrait drawer layouts.
 - ☁️ **Remote Config Subscriptions**: Import EasyTier TOML profiles from HTTP/HTTPS URLs with scheduled background auto-updates and optional automatic reload on change.
-- 📌 **System Tray Quick Controls**: Right-click the taskbar / menu bar icon to start or stop any saved profile directly without opening the main window.
+- 📌 **System Tray Quick Controls & Single-File Portable / Installer Releases**: Right-click the tray icon to toggle any saved profile; Windows builds embed the officially signed `wintun.dll` for true zero-dependency single-file portable execution alongside a bilingual NSIS installer.
 
 ## Features
 

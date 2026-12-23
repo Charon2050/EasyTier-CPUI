@@ -69,36 +69,52 @@ jobs:
       - name: Build easytier-gui
         run: cargo build --release --locked --package easytier-gui --target "${TARGET}"
 
-      - name: Package Windows
+      - name: Package Windows (Single-File Portable & NSIS Installer)
         if: contains(matrix.TARGET, 'windows')
         run: |
-          mkdir -p ./dist ./staging/easytier-cpui-${ARTIFACT_NAME}
-          cp "./target/${TARGET}/release/easytier-gui.exe" "./staging/easytier-cpui-${ARTIFACT_NAME}/"
+          mkdir -p ./dist
+          # 1. True single-file portable executable (embeds signed wintun.dll & all assets)
+          cp "./target/${TARGET}/release/easytier-gui.exe" "./dist/easytier-cpui-${ARTIFACT_NAME}-portable.exe"
+
+          # 2. Windows NSIS Installer (.exe)
           case "$TARGET" in
             x86_64*)  ARCH_DIR=x86_64 ;;
             aarch64*) ARCH_DIR=arm64 ;;
           esac
-          if [[ -n "${ARCH_DIR:-}" && -d "./easytier/third_party/${ARCH_DIR}" ]]; then
-            find "./easytier/third_party/${ARCH_DIR}" -maxdepth 1 -type f \( -name "*.dll" -o -name "*.sys" \) \
-              -exec cp {} "./staging/easytier-cpui-${ARTIFACT_NAME}/" \;
+          if ! command -v makensis >/dev/null 2>&1; then
+            choco install nsis -y --no-progress
+            export PATH="/c/Program Files (x86)/NSIS:/c/Program Files/NSIS:$PATH"
           fi
-          (cd staging && 7z a -tzip "../dist/easytier-cpui-${ARTIFACT_NAME}.zip" "easytier-cpui-${ARTIFACT_NAME}")
-          cargo packager --release -p easytier-gui --target "${TARGET}" --formats nsis --out-dir ./dist || true
+          APP_VER="$(echo "${GITHUB_REF_NAME#v}" | sed 's/[^0-9.].*$//')"
+          if [[ -z "$APP_VER" ]]; then APP_VER="2.7.2"; fi
+          makensis \
+            -DAPP_VERSION="${APP_VER}" \
+            -DAPP_ARCH="${ARCH_DIR}" \
+            -DEXE_PATH="$(cygpath -w "$(pwd)/target/${TARGET}/release/easytier-gui.exe")" \
+            -DWINTUN_PATH="$(cygpath -w "$(pwd)/easytier/third_party/${ARCH_DIR}/wintun.dll")" \
+            -DICON_PATH="$(cygpath -w "$(pwd)/easytier-gui/icons/icon.ico")" \
+            -DLICENSE_PATH="$(cygpath -w "$(pwd)/LICENSE")" \
+            -DOUT_FILE="$(cygpath -w "$(pwd)/dist/easytier-cpui-${ARTIFACT_NAME}-setup.exe")" \
+            easytier-gui/installer/windows.nsi
 
-      - name: Package macOS
+      - name: Package macOS (DMG Installer & Portable)
         if: contains(matrix.TARGET, 'darwin')
         run: |
           mkdir -p ./dist
           cargo packager --release -p easytier-gui --target "${TARGET}" --formats app,dmg --out-dir ./dist
+          cp "./target/${TARGET}/release/easytier-gui" "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
+          chmod +x "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
           if ! ls ./dist/*.dmg >/dev/null 2>&1; then
             (cd "./target/${TARGET}/release" && zip -r "../../../dist/easytier-cpui-${ARTIFACT_NAME}.zip" easytier-gui)
           fi
 
-      - name: Package Linux
+      - name: Package Linux (DEB Installer & Single-File Portable)
         if: contains(matrix.TARGET, 'linux')
         run: |
           mkdir -p ./dist
           cargo packager --release -p easytier-gui --target "${TARGET}" --formats deb --out-dir ./dist || true
+          cp "./target/${TARGET}/release/easytier-gui" "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
+          chmod +x "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
           tar -czf "./dist/easytier-cpui-${ARTIFACT_NAME}.tar.gz" -C "./target/${TARGET}/release" easytier-gui
 
       - uses: actions/upload-artifact@v5
