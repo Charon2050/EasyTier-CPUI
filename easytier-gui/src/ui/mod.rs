@@ -664,25 +664,33 @@ impl EasyTierApp {
         }
     }
 
+    fn render_windows_titlebar(&self, ui: &mut Ui<'_>, lang: Language) {
+        let t = ui.theme();
+        ui.row()
+            .w_fill()
+            .h(34)
+            .px(10)
+            .justify_end()
+            .items_center()
+            .bg(t.background)
+            .drag_window()
+            .children(|ui| {
+                window_caption_controls(ui, lang);
+            });
+    }
+
     fn render_main_workspace(&mut self, ui: &mut Ui<'_>, narrow: bool) {
         let lang = self.settings.language;
         let t = ui.theme();
 
+        // Dedicated Windows window title bar row (kept strictly separate above the profile header row)
+        if self.custom_titlebar {
+            self.render_windows_titlebar(ui, lang);
+        }
+
         if self.profiles.is_empty() {
             if narrow {
                 self.render_mobile_topbar(ui, tr(lang, "EasyTier", "EasyTier"), None);
-            } else if self.custom_titlebar {
-                ui.row()
-                    .w_fill()
-                    .px(14)
-                    .py(10)
-                    .justify_end()
-                    .items_center()
-                    .bg(t.background)
-                    .drag_window()
-                    .children(|ui| {
-                        window_caption_controls(ui, lang);
-                    });
             }
             let empty_action = render_empty_state(ui, lang, &self.logo, narrow);
             match empty_action {
@@ -725,11 +733,12 @@ impl EasyTierApp {
         let is_syncing = self.syncing_profiles.contains(&profile.id);
         let (badge_label, badge_tone) = state_badge_info(lang, &snap.state);
 
-        // Top action header bar
+        // Top profile action header row (always sits on its own dedicated row below the window titlebar)
         let header_style = Style::row()
             .w_fill()
             .px(if narrow { 12 } else { 20 })
-            .py(12)
+            .pt(if self.custom_titlebar { 4 } else { 12 })
+            .pb(12)
             .gap(10)
             .items_center()
             .justify_between()
@@ -743,7 +752,7 @@ impl EasyTierApp {
         let mut want_duplicate = false;
         let mut want_delete = false;
 
-        ui.container(header_style).drag_window().children(|ui| {
+        ui.container(header_style).children(|ui| {
             ui.row().gap(8).items_center().children(|ui| {
                 if narrow
                     && ui
@@ -855,12 +864,6 @@ impl EasyTierApp {
                         want_delete = true;
                     }
                 });
-
-                if self.custom_titlebar {
-                    ui.row().pl(6).items_center().children(|ui| {
-                        window_caption_controls(ui, lang);
-                    });
-                }
             });
         });
 
@@ -983,7 +986,7 @@ impl EasyTierApp {
             .items_center()
             .justify_between()
             .bg(t.background);
-        ui.container(bar_style).drag_window().children(|ui| {
+        ui.container(bar_style).children(|ui| {
             ui.row().gap(10).items_center().children(|ui| {
                 if ui
                     .button(tr(lang, "配置列表", "Profiles"))
@@ -1029,9 +1032,6 @@ impl EasyTierApp {
                     .clicked()
                 {
                     self.pending_open_dialog = Some("app_settings");
-                }
-                if self.custom_titlebar {
-                    window_caption_controls(ui, lang);
                 }
             });
         });

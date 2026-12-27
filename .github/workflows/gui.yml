@@ -131,44 +131,99 @@ jobs:
           shared-key: gui-cpui-release-${{ matrix.TARGET }}
           cache-targets: "true"
 
-      - name: Install cargo-packager
-        uses: taiki-e/install-action@cargo-packager
-
       - name: Build release binary
         run: cargo build --release --locked --package easytier-gui --target ${{ matrix.TARGET }}
 
       - name: Package Windows artifacts
         if: contains(matrix.TARGET, 'windows')
         run: |
-          mkdir -p ./artifacts ./staging/easytier-gui-${ARTIFACT_NAME}
-          cp "./target/${TARGET}/release/easytier-gui.exe" "./staging/easytier-gui-${ARTIFACT_NAME}/"
+          mkdir -p ./artifacts
+          cp "./target/${TARGET}/release/easytier-gui.exe" "./artifacts/easytier-cpui-${ARTIFACT_NAME}-portable.exe"
           case "$TARGET" in
             x86_64*)  ARCH_DIR=x86_64 ;;
             i686*)    ARCH_DIR=i686 ;;
             aarch64*) ARCH_DIR=arm64 ;;
           esac
-          if [[ -n "${ARCH_DIR:-}" && -d "./easytier/third_party/${ARCH_DIR}" ]]; then
-            find "./easytier/third_party/${ARCH_DIR}" -maxdepth 1 -type f \( -name "*.dll" -o -name "*.sys" \) \
-              -exec cp {} "./staging/easytier-gui-${ARTIFACT_NAME}/" \;
+          if ! command -v makensis >/dev/null 2>&1; then
+            choco install nsis -y --no-progress
+            export PATH="/c/Program Files (x86)/NSIS:/c/Program Files/NSIS:$PATH"
           fi
-          (cd staging && 7z a -tzip "../artifacts/easytier-gui-${ARTIFACT_NAME}.zip" "easytier-gui-${ARTIFACT_NAME}")
-          cargo packager --release -p easytier-gui --target "${TARGET}" --formats nsis --out-dir ./artifacts || true
+          makensis \
+            -DAPP_VERSION="2.7.2" \
+            -DAPP_ARCH="${ARCH_DIR}" \
+            -DEXE_PATH="$(cygpath -w "$(pwd)/target/${TARGET}/release/easytier-gui.exe")" \
+            -DWINTUN_PATH="$(cygpath -w "$(pwd)/easytier/third_party/${ARCH_DIR}/wintun.dll")" \
+            -DPACKET_PATH="$(cygpath -w "$(pwd)/easytier/third_party/${ARCH_DIR}/Packet.dll")" \
+            -DICON_PATH="$(cygpath -w "$(pwd)/easytier-gui/icons/icon.ico")" \
+            -DLICENSE_PATH="$(cygpath -w "$(pwd)/LICENSE")" \
+            -DOUT_FILE="$(cygpath -w "$(pwd)/artifacts/easytier-cpui-${ARTIFACT_NAME}-setup.exe")" \
+            easytier-gui/installer/windows.nsi
 
       - name: Package macOS artifacts
         if: contains(matrix.TARGET, 'darwin')
         run: |
-          mkdir -p ./artifacts
-          cargo packager --release -p easytier-gui --target "${TARGET}" --formats app,dmg --out-dir ./artifacts
-          if ! ls ./artifacts/*.dmg >/dev/null 2>&1; then
-            (cd "./target/${TARGET}/release" && zip -r "../../../artifacts/easytier-gui-${ARTIFACT_NAME}.zip" easytier-gui)
-          fi
+          mkdir -p ./artifacts ./dmg-root/EasyTier.app/Contents/MacOS ./dmg-root/EasyTier.app/Contents/Resources
+          cp "./target/${TARGET}/release/easytier-gui" "./dmg-root/EasyTier.app/Contents/MacOS/easytier-gui"
+          chmod +x "./dmg-root/EasyTier.app/Contents/MacOS/easytier-gui"
+          cp "./easytier-gui/icons/icon.icns" "./dmg-root/EasyTier.app/Contents/Resources/icon.icns"
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+            '<plist version="1.0">' \
+            '<dict>' \
+            '  <key>CFBundleName</key><string>EasyTier</string>' \
+            '  <key>CFBundleDisplayName</key><string>EasyTier</string>' \
+            '  <key>CFBundleIdentifier</key><string>cn.easytier.gui</string>' \
+            '  <key>CFBundleVersion</key><string>2.7.2</string>' \
+            '  <key>CFBundleShortVersionString</key><string>2.7.2</string>' \
+            '  <key>CFBundlePackageType</key><string>APPL</string>' \
+            '  <key>CFBundleExecutable</key><string>easytier-gui</string>' \
+            '  <key>CFBundleIconFile</key><string>icon.icns</string>' \
+            '  <key>LSMinimumSystemVersion</key><string>13.0</string>' \
+            '  <key>NSHighResolutionCapable</key><true/>' \
+            '</dict>' \
+            '</plist>' > "./dmg-root/EasyTier.app/Contents/Info.plist"
+          ln -s /Applications "./dmg-root/Applications"
+          hdiutil create -volname "EasyTier" -srcfolder "./dmg-root" -ov -format UDZO "./artifacts/easytier-cpui-${ARTIFACT_NAME}.dmg"
+          cp "./target/${TARGET}/release/easytier-gui" "./artifacts/easytier-cpui-${ARTIFACT_NAME}-portable"
+          chmod +x "./artifacts/easytier-cpui-${ARTIFACT_NAME}-portable"
 
       - name: Package Linux artifacts
         if: contains(matrix.TARGET, 'linux')
         run: |
           mkdir -p ./artifacts
-          cargo packager --release -p easytier-gui --target "${TARGET}" --formats deb --out-dir ./artifacts || true
-          tar -czf "./artifacts/easytier-gui-${ARTIFACT_NAME}.tar.gz" -C "./target/${TARGET}/release" easytier-gui
+          case "$TARGET" in
+            x86_64*)  DEB_ARCH=amd64 ;;
+            aarch64*) DEB_ARCH=arm64 ;;
+            *)        DEB_ARCH=amd64 ;;
+          esac
+          PKG_DIR="./deb-root/easytier-gui_2.7.2_${DEB_ARCH}"
+          mkdir -p "${PKG_DIR}/DEBIAN" "${PKG_DIR}/usr/bin" "${PKG_DIR}/usr/share/applications" "${PKG_DIR}/usr/share/icons/hicolor/256x256/apps"
+          cp "./target/${TARGET}/release/easytier-gui" "${PKG_DIR}/usr/bin/easytier-gui"
+          chmod 755 "${PKG_DIR}/usr/bin/easytier-gui"
+          cp "./easytier-gui/icons/256x256.png" "${PKG_DIR}/usr/share/icons/hicolor/256x256/apps/easytier-gui.png"
+          printf '%s\n' \
+            '[Desktop Entry]' \
+            'Name=EasyTier' \
+            'Comment=Simple, secure, decentralized mesh VPN client' \
+            'Exec=/usr/bin/easytier-gui' \
+            'Icon=easytier-gui' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Network;' > "${PKG_DIR}/usr/share/applications/easytier-gui.desktop"
+          printf '%s\n' \
+            'Package: easytier-gui' \
+            'Version: 2.7.2' \
+            'Section: net' \
+            'Priority: optional' \
+            "Architecture: ${DEB_ARCH}" \
+            'Maintainer: EasyTier Contributors <easytier@easytier.cn>' \
+            'Depends: libx11-6, libx11-xcb1, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, fontconfig' \
+            'Description: EasyTier CPUI - Native cross-platform mesh VPN client' > "${PKG_DIR}/DEBIAN/control"
+          dpkg-deb --build "${PKG_DIR}" "./artifacts/easytier-cpui-${ARTIFACT_NAME}.deb"
+          cp "./target/${TARGET}/release/easytier-gui" "./artifacts/easytier-cpui-${ARTIFACT_NAME}-portable"
+          chmod +x "./artifacts/easytier-cpui-${ARTIFACT_NAME}-portable"
+          tar -czf "./artifacts/easytier-cpui-${ARTIFACT_NAME}.tar.gz" -C "./target/${TARGET}/release" easytier-gui
 
       - name: Archive artifact
         uses: actions/upload-artifact@v5

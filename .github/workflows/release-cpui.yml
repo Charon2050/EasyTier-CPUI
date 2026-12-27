@@ -64,8 +64,6 @@ jobs:
         with:
           shared-key: release-cpui-${{ matrix.TARGET }}
 
-      - uses: taiki-e/install-action@cargo-packager
-
       - name: Build easytier-gui
         run: cargo build --release --locked --package easytier-gui --target "${TARGET}"
 
@@ -73,7 +71,7 @@ jobs:
         if: contains(matrix.TARGET, 'windows')
         run: |
           mkdir -p ./dist
-          # 1. True single-file portable executable (embeds signed wintun.dll & all assets)
+          # 1. True single-file portable executable (embeds signed wintun.dll & delay-loaded Packet.dll)
           cp "./target/${TARGET}/release/easytier-gui.exe" "./dist/easytier-cpui-${ARTIFACT_NAME}-portable.exe"
 
           # 2. Windows NSIS Installer (.exe)
@@ -92,27 +90,78 @@ jobs:
             -DAPP_ARCH="${ARCH_DIR}" \
             -DEXE_PATH="$(cygpath -w "$(pwd)/target/${TARGET}/release/easytier-gui.exe")" \
             -DWINTUN_PATH="$(cygpath -w "$(pwd)/easytier/third_party/${ARCH_DIR}/wintun.dll")" \
+            -DPACKET_PATH="$(cygpath -w "$(pwd)/easytier/third_party/${ARCH_DIR}/Packet.dll")" \
             -DICON_PATH="$(cygpath -w "$(pwd)/easytier-gui/icons/icon.ico")" \
             -DLICENSE_PATH="$(cygpath -w "$(pwd)/LICENSE")" \
             -DOUT_FILE="$(cygpath -w "$(pwd)/dist/easytier-cpui-${ARTIFACT_NAME}-setup.exe")" \
             easytier-gui/installer/windows.nsi
 
-      - name: Package macOS (DMG Installer & Portable)
+      - name: Package macOS (DMG Installer & Single-File Portable)
         if: contains(matrix.TARGET, 'darwin')
         run: |
-          mkdir -p ./dist
-          cargo packager --release -p easytier-gui --target "${TARGET}" --formats app,dmg --out-dir ./dist
+          mkdir -p ./dist ./dmg-root/EasyTier.app/Contents/MacOS ./dmg-root/EasyTier.app/Contents/Resources
+          APP_VER="$(echo "${GITHUB_REF_NAME#v}" | sed 's/[^0-9.].*$//')"
+          if [[ -z "$APP_VER" ]]; then APP_VER="2.7.2"; fi
+          cp "./target/${TARGET}/release/easytier-gui" "./dmg-root/EasyTier.app/Contents/MacOS/easytier-gui"
+          chmod +x "./dmg-root/EasyTier.app/Contents/MacOS/easytier-gui"
+          cp "./easytier-gui/icons/icon.icns" "./dmg-root/EasyTier.app/Contents/Resources/icon.icns"
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+            '<plist version="1.0">' \
+            '<dict>' \
+            '  <key>CFBundleName</key><string>EasyTier</string>' \
+            '  <key>CFBundleDisplayName</key><string>EasyTier</string>' \
+            '  <key>CFBundleIdentifier</key><string>cn.easytier.gui</string>' \
+            "  <key>CFBundleVersion</key><string>${APP_VER}</string>" \
+            "  <key>CFBundleShortVersionString</key><string>${APP_VER}</string>" \
+            '  <key>CFBundlePackageType</key><string>APPL</string>' \
+            '  <key>CFBundleExecutable</key><string>easytier-gui</string>' \
+            '  <key>CFBundleIconFile</key><string>icon.icns</string>' \
+            '  <key>LSMinimumSystemVersion</key><string>13.0</string>' \
+            '  <key>NSHighResolutionCapable</key><true/>' \
+            '</dict>' \
+            '</plist>' > "./dmg-root/EasyTier.app/Contents/Info.plist"
+          ln -s /Applications "./dmg-root/Applications"
+          hdiutil create -volname "EasyTier" -srcfolder "./dmg-root" -ov -format UDZO "./dist/easytier-cpui-${ARTIFACT_NAME}.dmg"
           cp "./target/${TARGET}/release/easytier-gui" "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
           chmod +x "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
-          if ! ls ./dist/*.dmg >/dev/null 2>&1; then
-            (cd "./target/${TARGET}/release" && zip -r "../../../dist/easytier-cpui-${ARTIFACT_NAME}.zip" easytier-gui)
-          fi
 
       - name: Package Linux (DEB Installer & Single-File Portable)
         if: contains(matrix.TARGET, 'linux')
         run: |
           mkdir -p ./dist
-          cargo packager --release -p easytier-gui --target "${TARGET}" --formats deb --out-dir ./dist || true
+          APP_VER="$(echo "${GITHUB_REF_NAME#v}" | sed 's/[^0-9.].*$//')"
+          if [[ -z "$APP_VER" ]]; then APP_VER="2.7.2"; fi
+          case "$TARGET" in
+            x86_64*)  DEB_ARCH=amd64 ;;
+            aarch64*) DEB_ARCH=arm64 ;;
+            *)        DEB_ARCH=amd64 ;;
+          esac
+          PKG_DIR="./deb-root/easytier-gui_${APP_VER}_${DEB_ARCH}"
+          mkdir -p "${PKG_DIR}/DEBIAN" "${PKG_DIR}/usr/bin" "${PKG_DIR}/usr/share/applications" "${PKG_DIR}/usr/share/icons/hicolor/256x256/apps"
+          cp "./target/${TARGET}/release/easytier-gui" "${PKG_DIR}/usr/bin/easytier-gui"
+          chmod 755 "${PKG_DIR}/usr/bin/easytier-gui"
+          cp "./easytier-gui/icons/256x256.png" "${PKG_DIR}/usr/share/icons/hicolor/256x256/apps/easytier-gui.png"
+          printf '%s\n' \
+            '[Desktop Entry]' \
+            'Name=EasyTier' \
+            'Comment=Simple, secure, decentralized mesh VPN client' \
+            'Exec=/usr/bin/easytier-gui' \
+            'Icon=easytier-gui' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Network;' > "${PKG_DIR}/usr/share/applications/easytier-gui.desktop"
+          printf '%s\n' \
+            'Package: easytier-gui' \
+            "Version: ${APP_VER}" \
+            'Section: net' \
+            'Priority: optional' \
+            "Architecture: ${DEB_ARCH}" \
+            'Maintainer: EasyTier Contributors <easytier@easytier.cn>' \
+            'Depends: libx11-6, libx11-xcb1, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, fontconfig' \
+            'Description: EasyTier CPUI - Native cross-platform mesh VPN client' > "${PKG_DIR}/DEBIAN/control"
+          dpkg-deb --build "${PKG_DIR}" "./dist/easytier-cpui-${ARTIFACT_NAME}.deb"
           cp "./target/${TARGET}/release/easytier-gui" "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
           chmod +x "./dist/easytier-cpui-${ARTIFACT_NAME}-portable"
           tar -czf "./dist/easytier-cpui-${ARTIFACT_NAME}.tar.gz" -C "./target/${TARGET}/release" easytier-gui
@@ -163,7 +212,9 @@ jobs:
           pnpm: false
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: taiki-e/install-action@cargo-ndk
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
 
       - uses: Swatinem/rust-cache@v2
         with:

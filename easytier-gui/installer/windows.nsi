@@ -13,6 +13,9 @@ Unicode true
 !ifndef WINTUN_PATH
   !define WINTUN_PATH "..\..\easytier\third_party\x86_64\wintun.dll"
 !endif
+!ifndef PACKET_PATH
+  !define PACKET_PATH "..\..\easytier\third_party\x86_64\Packet.dll"
+!endif
 !ifndef ICON_PATH
   !define ICON_PATH "..\icons\icon.ico"
 !endif
@@ -83,6 +86,7 @@ Section "$(STR_SEC_MAIN)" SecMain
 
   File "/oname=${APP_EXE}" "${EXE_PATH}"
   File "/oname=wintun.dll" "${WINTUN_PATH}"
+  File "/oname=Packet.dll" "${PACKET_PATH}"
   File "/oname=LICENSE" "${LICENSE_PATH}"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
@@ -118,6 +122,7 @@ Section "Uninstall"
 
   Delete "$INSTDIR\${APP_EXE}"
   Delete "$INSTDIR\wintun.dll"
+  Delete "$INSTDIR\Packet.dll"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
